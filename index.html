@@ -1,0 +1,1610 @@
+<!doctype html>
+<html lang="en">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>StudyFlow Pro - Smart Study Sessions</title>
+  <script src="/_sdk/data_sdk.js"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/blazeface"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&amp;display=swap" rel="stylesheet">
+  <style>
+    body {
+      box-sizing: border-box;
+    }
+
+    :root {
+      --primary: #6366f1;
+      --primary-dark: #4f46e5;
+      --secondary: #8b5cf6;
+      --accent: #ec4899;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --bg-primary: #0a0a0f;
+      --bg-secondary: #13131a;
+      --bg-tertiary: #1c1c26;
+      --text-primary: #ffffff;
+      --text-secondary: #a1a1aa;
+      --border: #27272a;
+    }
+
+    [data-theme="light"] {
+      --primary: #6366f1;
+      --primary-dark: #4f46e5;
+      --secondary: #8b5cf6;
+      --accent: #ec4899;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --bg-primary: #ffffff;
+      --bg-secondary: #f9fafb;
+      --bg-tertiary: #f3f4f6;
+      --text-primary: #18181b;
+      --text-secondary: #71717a;
+      --border: #e4e4e7;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+    }
+
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      overflow-x: hidden;
+      transition: all 0.3s ease;
+    }
+
+    .app-wrapper {
+      min-height: 100%;
+      width: 100%;
+      overflow-y: auto;
+    }
+
+    /* Navigation */
+    .navbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 70px;
+      background: rgba(10, 10, 15, 0.8);
+      backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 5%;
+      z-index: 1000;
+      transition: all 0.3s ease;
+    }
+
+    [data-theme="light"] .navbar {
+      background: rgba(255, 255, 255, 0.8);
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 24px;
+      font-weight: 700;
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .theme-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      border: none;
+      background: var(--bg-tertiary);
+      color: var(--text-primary);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      transition: all 0.3s ease;
+    }
+
+    .theme-btn:hover {
+      transform: scale(1.1) rotate(15deg);
+      background: var(--primary);
+    }
+
+    .btn {
+      padding: 12px 28px;
+      border-radius: 12px;
+      border: none;
+      font-family: 'Poppins', sans-serif;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn::before {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 0;
+      height: 0;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.2);
+      transform: translate(-50%, -50%);
+      transition: width 0.6s, height 0.6s;
+    }
+
+    .btn:hover::before {
+      width: 300px;
+      height: 300px;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      color: white;
+      box-shadow: 0 4px 20px rgba(99, 102, 241, 0.4);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 30px rgba(99, 102, 241, 0.6);
+    }
+
+    .btn-secondary {
+      background: var(--bg-tertiary);
+      color: var(--text-primary);
+      border: 1px solid var(--border);
+    }
+
+    .btn-secondary:hover {
+      background: var(--bg-secondary);
+      transform: translateY(-2px);
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none !important;
+    }
+
+    /* Landing Page */
+    .landing {
+      min-height: 100%;
+      display: flex;
+      flex-direction: column;
+      padding-top: 70px;
+    }
+
+    .hero {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 80px 5%;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero-bg {
+      position: absolute;
+      inset: 0;
+      opacity: 0.1;
+      background: radial-gradient(circle at 20% 50%, var(--primary) 0%, transparent 50%),
+                  radial-gradient(circle at 80% 50%, var(--secondary) 0%, transparent 50%);
+      animation: pulse 8s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 0.1; }
+      50% { opacity: 0.2; }
+    }
+
+    .hero-content {
+      max-width: 1200px;
+      width: 100%;
+      text-align: center;
+      position: relative;
+      z-index: 1;
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 20px;
+      background: var(--bg-tertiary);
+      border: 1px solid var(--border);
+      border-radius: 50px;
+      font-size: 14px;
+      font-weight: 500;
+      margin-bottom: 24px;
+      animation: fadeInDown 0.6s ease-out;
+    }
+
+    @keyframes fadeInDown {
+      from {
+        opacity: 0;
+        transform: translateY(-20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .hero h1 {
+      font-size: clamp(40px, 6vw, 72px);
+      font-weight: 800;
+      line-height: 1.1;
+      margin-bottom: 24px;
+      background: linear-gradient(135deg, var(--text-primary), var(--text-secondary));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      animation: fadeInUp 0.6s ease-out 0.2s backwards;
+    }
+
+    @keyframes fadeInUp {
+      from {
+        opacity: 0;
+        transform: translateY(30px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .hero p {
+      font-size: clamp(16px, 2vw, 20px);
+      color: var(--text-secondary);
+      max-width: 600px;
+      margin: 0 auto 40px;
+      line-height: 1.6;
+      animation: fadeInUp 0.6s ease-out 0.4s backwards;
+    }
+
+    .hero-actions {
+      display: flex;
+      gap: 16px;
+      justify-content: center;
+      flex-wrap: wrap;
+      animation: fadeInUp 0.6s ease-out 0.6s backwards;
+    }
+
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 24px;
+      max-width: 1200px;
+      margin: 60px auto 0;
+      animation: fadeInUp 0.6s ease-out 0.8s backwards;
+    }
+
+    .feature-card {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 32px;
+      text-align: left;
+      transition: all 0.3s ease;
+    }
+
+    .feature-card:hover {
+      transform: translateY(-8px);
+      border-color: var(--primary);
+      box-shadow: 0 20px 40px rgba(99, 102, 241, 0.2);
+    }
+
+    .feature-icon {
+      width: 56px;
+      height: 56px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      margin-bottom: 20px;
+    }
+
+    .feature-card h3 {
+      font-size: 20px;
+      font-weight: 600;
+      margin-bottom: 12px;
+    }
+
+    .feature-card p {
+      color: var(--text-secondary);
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    /* Auth Modal */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.8);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 2000;
+      animation: fadeIn 0.3s ease-out;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .modal {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 48px;
+      max-width: 480px;
+      width: 100%;
+      animation: scaleIn 0.3s ease-out;
+      position: relative;
+    }
+
+    @keyframes scaleIn {
+      from {
+        opacity: 0;
+        transform: scale(0.9);
+      }
+      to {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+
+    .modal-close {
+      position: absolute;
+      top: 20px;
+      right: 20px;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: none;
+      background: var(--bg-tertiary);
+      color: var(--text-primary);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      transition: all 0.3s ease;
+    }
+
+    .modal-close:hover {
+      background: var(--danger);
+      transform: rotate(90deg);
+    }
+
+    .modal-header {
+      text-align: center;
+      margin-bottom: 32px;
+    }
+
+    .modal-header h2 {
+      font-size: 28px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .modal-header p {
+      color: var(--text-secondary);
+      font-size: 14px;
+    }
+
+    .form-group {
+      margin-bottom: 24px;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 8px;
+      color: var(--text-primary);
+    }
+
+    .form-input {
+      width: 100%;
+      padding: 14px 16px;
+      background: var(--bg-primary);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      color: var(--text-primary);
+      font-family: 'Poppins', sans-serif;
+      font-size: 15px;
+      transition: all 0.3s ease;
+    }
+
+    .form-input:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+    }
+
+    .form-input::placeholder {
+      color: var(--text-secondary);
+      opacity: 0.6;
+    }
+
+    .form-footer {
+      text-align: center;
+      margin-top: 24px;
+      color: var(--text-secondary);
+      font-size: 14px;
+    }
+
+    .form-link {
+      color: var(--primary);
+      cursor: pointer;
+      font-weight: 600;
+      text-decoration: none;
+    }
+
+    .form-link:hover {
+      text-decoration: underline;
+    }
+
+    /* Dashboard */
+    .dashboard {
+      min-height: 100%;
+      padding-top: 70px;
+    }
+
+    .dashboard-container {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 40px 5%;
+    }
+
+    .dashboard-header {
+      margin-bottom: 40px;
+    }
+
+    .welcome-text {
+      font-size: 14px;
+      color: var(--text-secondary);
+      font-weight: 500;
+      margin-bottom: 8px;
+    }
+
+    .dashboard-title {
+      font-size: 36px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .dashboard-subtitle {
+      color: var(--text-secondary);
+      font-size: 16px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 24px;
+      margin-bottom: 40px;
+    }
+
+    .stat-card {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 28px;
+      transition: all 0.3s ease;
+    }
+
+    .stat-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 12px 24px rgba(0, 0, 0, 0.2);
+    }
+
+    .stat-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+
+    .stat-label {
+      font-size: 14px;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    .stat-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+    }
+
+    .stat-value {
+      font-size: 32px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .stat-change {
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .stat-change.positive {
+      color: var(--success);
+    }
+
+    .main-content-grid {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 24px;
+      margin-bottom: 40px;
+    }
+
+    @media (max-width: 1024px) {
+      .main-content-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .session-card {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 32px;
+    }
+
+    .card-title {
+      font-size: 20px;
+      font-weight: 600;
+      margin-bottom: 24px;
+    }
+
+    .timer-display {
+      text-align: center;
+      padding: 48px 0;
+    }
+
+    .timer-value {
+      font-size: 72px;
+      font-weight: 700;
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 24px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .timer-controls {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .control-btn {
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      border: none;
+      background: var(--bg-tertiary);
+      color: var(--text-primary);
+      font-size: 24px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.3s ease;
+    }
+
+    .control-btn:hover {
+      transform: scale(1.1);
+    }
+
+    .control-btn.play {
+      width: 72px;
+      height: 72px;
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      box-shadow: 0 8px 24px rgba(99, 102, 241, 0.4);
+    }
+
+    .control-btn.play:hover {
+      box-shadow: 0 12px 32px rgba(99, 102, 241, 0.6);
+    }
+
+    /* Camera Section */
+    .camera-container {
+      position: relative;
+      background: var(--bg-primary);
+      border-radius: 16px;
+      overflow: hidden;
+      margin-bottom: 20px;
+    }
+
+    .video-element {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .video-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.9);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 16px;
+      color: white;
+    }
+
+    .detection-canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 16px;
+      border-radius: 50px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .status-active {
+      background: rgba(16, 185, 129, 0.1);
+      color: var(--success);
+      border: 1px solid var(--success);
+    }
+
+    .status-inactive {
+      background: rgba(239, 68, 68, 0.1);
+      color: var(--danger);
+      border: 1px solid var(--danger);
+    }
+
+    .status-warning {
+      background: rgba(245, 158, 11, 0.1);
+      color: var(--warning);
+      border: 1px solid var(--warning);
+    }
+
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+      animation: pulseDot 2s ease-in-out infinite;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.5; transform: scale(0.8); }
+    }
+
+    /* Toast Notifications */
+    .toast {
+      position: fixed;
+      bottom: 32px;
+      right: 32px;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px 24px;
+      min-width: 320px;
+      max-width: 420px;
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3);
+      z-index: 3000;
+      animation: slideUp 0.3s ease-out;
+    }
+
+    @keyframes slideUp {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .toast-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 8px;
+      font-weight: 600;
+      font-size: 15px;
+    }
+
+    .toast-icon {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+    }
+
+    .toast.success .toast-icon {
+      background: var(--success);
+      color: white;
+    }
+
+    .toast.error .toast-icon {
+      background: var(--danger);
+      color: white;
+    }
+
+    .toast.warning .toast-icon {
+      background: var(--warning);
+      color: white;
+    }
+
+    .toast-body {
+      color: var(--text-secondary);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .spinner {
+      width: 20px;
+      height: 20px;
+      border: 3px solid rgba(255, 255, 255, 0.3);
+      border-top-color: white;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      .navbar {
+        padding: 0 4%;
+      }
+
+      .logo {
+        font-size: 20px;
+      }
+
+      .hero {
+        padding: 60px 4%;
+      }
+
+      .modal {
+        padding: 32px 24px;
+      }
+
+      .dashboard-container {
+        padding: 24px 4%;
+      }
+
+      .stats-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .timer-value {
+        font-size: 56px;
+      }
+
+      .toast {
+        bottom: 20px;
+        right: 20px;
+        left: 20px;
+        min-width: auto;
+      }
+    }
+  </style>
+  <style>@view-transition { navigation: auto; }</style>
+  <script src="https://cdn.tailwindcss.com" type="text/javascript"></script>
+ </head>
+ <body>
+  <div class="app-wrapper"><!-- Navbar -->
+   <nav class="navbar">
+    <div class="logo"><span>⚡</span> <span id="appName">StudyFlow Pro</span>
+    </div>
+    <div class="nav-actions"><button class="theme-btn" id="themeToggle" aria-label="Toggle theme">🌙</button> <button class="btn btn-secondary hidden" id="logoutBtn">Logout</button>
+    </div>
+   </nav><!-- Landing Page -->
+   <div class="landing" id="landingPage">
+    <section class="hero">
+     <div class="hero-bg"></div>
+     <div class="hero-content">
+      <div class="hero-badge"><span>✨</span> <span>AI-Powered Study Assistant</span>
+      </div>
+      <h1 id="heroTitle">Master Your Study<br>
+       Sessions Effortlessly</h1>
+      <p id="heroTagline">Smart study sessions with AI monitoring - Stay focused, track progress, and achieve your goals with intelligent face detection technology</p>
+      <div class="hero-actions"><button class="btn btn-primary" id="getStartedBtn"> <span id="ctaPrimary">Get Started Free</span> <span>→</span> </button> <button class="btn btn-secondary" id="signInBtn"> <span id="ctaSecondary">Sign In</span> </button>
+      </div>
+      <div class="features-grid">
+       <div class="feature-card">
+        <div class="feature-icon">
+         🎯
+        </div>
+        <h3>Focus Tracking</h3>
+        <p>AI monitors your presence to ensure productive study sessions</p>
+       </div>
+       <div class="feature-card">
+        <div class="feature-icon">
+         ⏱️
+        </div>
+        <h3>Smart Timer</h3>
+        <p>Automatic pause when you step away, resume when you return</p>
+       </div>
+       <div class="feature-card">
+        <div class="feature-icon">
+         📊
+        </div>
+        <h3>Progress Analytics</h3>
+        <p>Track your study time and productivity patterns over time</p>
+       </div>
+      </div>
+     </div>
+    </section>
+   </div><!-- Dashboard -->
+   <div class="dashboard hidden" id="dashboardPage">
+    <div class="dashboard-container">
+     <div class="dashboard-header">
+      <div class="welcome-text">
+       Welcome back,
+      </div>
+      <h1 class="dashboard-title" id="userName">Student</h1>
+      <p class="dashboard-subtitle">Let's make today productive!</p>
+     </div>
+     <div class="stats-grid">
+      <div class="stat-card">
+       <div class="stat-header"><span class="stat-label">Total Study Time</span>
+        <div class="stat-icon" style="background: linear-gradient(135deg, #6366f1, #8b5cf6);">
+         ⏰
+        </div>
+       </div>
+       <div class="stat-value" id="totalTime">
+        0h 0m
+       </div>
+       <div class="stat-change positive"><span>↗</span> <span>Keep going!</span>
+       </div>
+      </div>
+      <div class="stat-card">
+       <div class="stat-header"><span class="stat-label">Sessions Completed</span>
+        <div class="stat-icon" style="background: linear-gradient(135deg, #10b981, #059669);">
+         ✓
+        </div>
+       </div>
+       <div class="stat-value" id="sessionsCount">
+        0
+       </div>
+       <div class="stat-change positive"><span>↗</span> <span>On track</span>
+       </div>
+      </div>
+      <div class="stat-card">
+       <div class="stat-header"><span class="stat-label">Current Streak</span>
+        <div class="stat-icon" style="background: linear-gradient(135deg, #f59e0b, #d97706);">
+         🔥
+        </div>
+       </div>
+       <div class="stat-value">
+        1 day
+       </div>
+       <div class="stat-change positive"><span>↗</span> <span>Keep it up!</span>
+       </div>
+      </div>
+      <div class="stat-card">
+       <div class="stat-header"><span class="stat-label">Detection Status</span>
+        <div class="stat-icon" style="background: linear-gradient(135deg, #ec4899, #db2777);">
+         👁️
+        </div>
+       </div>
+       <div class="stat-value" style="font-size: 20px;"><span class="status-badge status-active" id="quickStatus"> <span class="pulse-dot"></span> <span>Active</span> </span>
+       </div>
+      </div>
+     </div>
+     <div class="main-content-grid">
+      <div class="session-card">
+       <h2 class="card-title" id="sessionLabel">Study Session</h2>
+       <div class="timer-display">
+        <div class="timer-value" id="timerDisplay">
+         00:00:00
+        </div>
+        <div class="timer-controls"><button class="control-btn" id="resetBtn" title="Reset">↻</button> <button class="control-btn play" id="playPauseBtn" title="Start">▶</button>
+        </div>
+       </div>
+      </div>
+      <div class="session-card">
+       <h2 class="card-title">Live Detection</h2>
+       <div class="camera-container">
+        <video class="video-element" id="dashboardVideo" autoplay playsinline muted></video>
+        <canvas class="detection-canvas" id="detectionCanvas"></canvas>
+        <div class="video-overlay" id="cameraOverlay">
+         <div class="spinner"></div>
+         <div>
+          Initializing camera...
+         </div>
+        </div>
+       </div>
+       <div style="display: flex; align-items: center; justify-content: space-between;"><span class="status-badge status-active" id="detectionStatus"> <span class="pulse-dot"></span> <span>Face Detected</span> </span> <span style="font-size: 13px; color: var(--text-secondary);" id="lastSeenText">Active now</span>
+       </div>
+      </div>
+     </div>
+    </div>
+   </div><!-- Auth Modals -->
+   <div class="modal-overlay hidden" id="loginModal">
+    <div class="modal"><button class="modal-close" id="closeLogin">×</button>
+     <div class="modal-header">
+      <h2>Welcome Back</h2>
+      <p>Sign in to continue your journey</p>
+     </div>
+     <form id="loginForm">
+      <div class="form-group"><label for="loginEmail" class="form-label">Email</label> <input type="email" id="loginEmail" class="form-input" placeholder="you@example.com" required>
+      </div>
+      <div class="form-group"><label for="loginPassword" class="form-label">Password</label> <input type="password" id="loginPassword" class="form-input" placeholder="••••••••" required>
+      </div><button type="submit" class="btn btn-primary" style="width: 100%;" id="loginSubmitBtn"> <span>Sign In</span> </button>
+     </form>
+     <div class="form-footer">
+      Don't have an account? <a class="form-link" id="switchToSignup">Sign up</a>
+     </div>
+    </div>
+   </div>
+   <div class="modal-overlay hidden" id="signupModal">
+    <div class="modal"><button class="modal-close" id="closeSignup">×</button>
+     <div class="modal-header">
+      <h2>Create Account</h2>
+      <p>Start your productive journey today</p>
+     </div>
+     <form id="signupForm">
+      <div class="form-group"><label for="signupName" class="form-label">Full Name</label> <input type="text" id="signupName" class="form-input" placeholder="John Doe" required>
+      </div>
+      <div class="form-group"><label for="signupEmail" class="form-label">Email</label> <input type="email" id="signupEmail" class="form-input" placeholder="you@example.com" required>
+      </div>
+      <div class="form-group"><label for="signupPassword" class="form-label">Password</label> <input type="password" id="signupPassword" class="form-input" placeholder="••••••••" required>
+      </div><button type="submit" class="btn btn-primary" style="width: 100%;" id="signupSubmitBtn"> <span>Create Account</span> </button>
+     </form>
+     <div class="form-footer">
+      Already have an account? <a class="form-link" id="switchToLogin">Sign in</a>
+     </div>
+    </div>
+   </div><!-- Camera Setup Modal -->
+   <div class="modal-overlay hidden" id="cameraSetupModal">
+    <div class="modal">
+     <div class="modal-header">
+      <h2>Setup Face Detection</h2>
+      <p>Capture your reference image for AI monitoring</p>
+     </div>
+     <div class="camera-container" style="margin-bottom: 24px;">
+      <video class="video-element" id="setupVideo" autoplay playsinline muted></video>
+      <div class="video-overlay" id="setupOverlay">
+       <div class="spinner"></div>
+       <div>
+        Initializing camera...
+       </div>
+      </div>
+     </div><button class="btn btn-primary" style="width: 100%;" id="captureBtn" disabled> <span>Capture Reference Image</span> </button>
+     <div style="margin-top: 16px; text-align: center; color: var(--text-secondary); font-size: 13px;">
+      Position your face in the center and click capture
+     </div>
+    </div>
+   </div>
+  </div>
+  <script>
+    // Configuration
+    const defaultConfig = {
+      app_name: 'StudyFlow Pro',
+      tagline: 'Smart study sessions with AI monitoring',
+      cta_primary: 'Get Started Free',
+      cta_secondary: 'Sign In',
+      session_label: 'Study Session',
+      timer_label: 'Focus Time',
+      primary_color: '#6366f1',
+      secondary_color: '#13131a',
+      text_color: '#ffffff',
+      success_color: '#10b981',
+      warning_color: '#f59e0b'
+    };
+
+    let config = { ...defaultConfig };
+    let allUsers = [];
+    let currentUser = null;
+    let faceModel = null;
+    let timerInterval = null;
+    let detectionInterval = null;
+    let timerSeconds = 0;
+    let isTimerRunning = false;
+    let lastFaceDetected = Date.now();
+    let warningShown = false;
+
+    // Password Hashing
+    async function hashPassword(password) {
+      const encoder = new TextEncoder();
+      const data = encoder.encode(password + 'studyflow_salt_2024');
+      const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+      const hashArray = Array.from(new Uint8Array(hashBuffer));
+      return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    async function verifyPassword(password, hash) {
+      return await hashPassword(password) === hash;
+    }
+
+    // Toast Notifications
+    function showToast(message, type = 'success') {
+      const toast = document.createElement('div');
+      toast.className = `toast ${type}`;
+      
+      const icons = { success: '✓', error: '✗', warning: '⚠' };
+      const titles = { success: 'Success', error: 'Error', warning: 'Warning' };
+      
+      toast.innerHTML = `
+        <div class="toast-header">
+          <div class="toast-icon">${icons[type]}</div>
+          <span>${titles[type]}</span>
+        </div>
+        <div class="toast-body">${message}</div>
+      `;
+      
+      document.body.appendChild(toast);
+      
+      setTimeout(() => {
+        toast.style.animation = 'slideUp 0.3s ease-out reverse';
+        setTimeout(() => toast.remove(), 300);
+      }, 4000);
+    }
+
+    // Data SDK Handler
+    const dataHandler = {
+      onDataChanged(data) {
+        allUsers = data;
+        if (currentUser) {
+          const updated = allUsers.find(u => u.email === currentUser.email);
+          if (updated) {
+            currentUser = updated;
+            updateDashboardStats();
+          }
+        }
+      }
+    };
+
+    // Element SDK Handler
+    async function onConfigChange(newConfig) {
+      config = { ...defaultConfig, ...newConfig };
+      
+      // Update text content
+      document.getElementById('appName').textContent = config.app_name;
+      document.getElementById('heroTitle').innerHTML = config.app_name.includes('Study') 
+        ? 'Master Your Study<br>Sessions Effortlessly' 
+        : `${config.app_name}<br>Your Productivity Partner`;
+      document.getElementById('heroTagline').textContent = config.tagline;
+      document.getElementById('ctaPrimary').textContent = config.cta_primary;
+      document.getElementById('ctaSecondary').textContent = config.cta_secondary;
+      document.getElementById('sessionLabel').textContent = config.session_label;
+      
+      // Update colors
+      document.documentElement.style.setProperty('--primary', config.primary_color);
+      document.documentElement.style.setProperty('--bg-secondary', config.secondary_color);
+      document.documentElement.style.setProperty('--text-primary', config.text_color);
+      document.documentElement.style.setProperty('--success', config.success_color);
+      document.documentElement.style.setProperty('--warning', config.warning_color);
+    }
+
+    // Initialize App
+    async function initApp() {
+      // Initialize Data SDK
+      const dataResult = await window.dataSdk.init(dataHandler);
+      if (!dataResult.isOk) {
+        showToast('Failed to initialize storage', 'error');
+        return;
+      }
+
+      // Initialize Element SDK
+      if (window.elementSdk) {
+        await window.elementSdk.init({
+          defaultConfig,
+          onConfigChange,
+          mapToCapabilities: (config) => ({
+            recolorables: [
+              {
+                get: () => config.primary_color || defaultConfig.primary_color,
+                set: (value) => {
+                  config.primary_color = value;
+                  window.elementSdk.setConfig({ primary_color: value });
+                }
+              },
+              {
+                get: () => config.secondary_color || defaultConfig.secondary_color,
+                set: (value) => {
+                  config.secondary_color = value;
+                  window.elementSdk.setConfig({ secondary_color: value });
+                }
+              },
+              {
+                get: () => config.text_color || defaultConfig.text_color,
+                set: (value) => {
+                  config.text_color = value;
+                  window.elementSdk.setConfig({ text_color: value });
+                }
+              },
+              {
+                get: () => config.success_color || defaultConfig.success_color,
+                set: (value) => {
+                  config.success_color = value;
+                  window.elementSdk.setConfig({ success_color: value });
+                }
+              },
+              {
+                get: () => config.warning_color || defaultConfig.warning_color,
+                set: (value) => {
+                  config.warning_color = value;
+                  window.elementSdk.setConfig({ warning_color: value });
+                }
+              }
+            ],
+            borderables: [],
+            fontEditable: undefined,
+            fontSizeable: undefined
+          }),
+          mapToEditPanelValues: (config) => new Map([
+            ['app_name', config.app_name || defaultConfig.app_name],
+            ['tagline', config.tagline || defaultConfig.tagline],
+            ['cta_primary', config.cta_primary || defaultConfig.cta_primary],
+            ['cta_secondary', config.cta_secondary || defaultConfig.cta_secondary],
+            ['session_label', config.session_label || defaultConfig.session_label],
+            ['timer_label', config.timer_label || defaultConfig.timer_label]
+          ])
+        });
+
+        config = window.elementSdk.config;
+        await onConfigChange(config);
+      }
+
+      // Load face detection model
+      try {
+        faceModel = await blazeface.load();
+      } catch (error) {
+        console.error('Failed to load face model:', error);
+      }
+
+      setupEventListeners();
+    }
+
+    // Event Listeners
+    function setupEventListeners() {
+      // Theme toggle
+      document.getElementById('themeToggle').addEventListener('click', () => {
+        const html = document.documentElement;
+        const theme = html.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+        html.setAttribute('data-theme', theme);
+        document.getElementById('themeToggle').textContent = theme === 'light' ? '☀️' : '🌙';
+      });
+
+      // Landing page buttons
+      document.getElementById('getStartedBtn').addEventListener('click', () => openModal('signupModal'));
+      document.getElementById('signInBtn').addEventListener('click', () => openModal('loginModal'));
+
+      // Modal controls
+      document.getElementById('closeLogin').addEventListener('click', () => closeModal('loginModal'));
+      document.getElementById('closeSignup').addEventListener('click', () => closeModal('signupModal'));
+      document.getElementById('switchToSignup').addEventListener('click', () => {
+        closeModal('loginModal');
+        openModal('signupModal');
+      });
+      document.getElementById('switchToLogin').addEventListener('click', () => {
+        closeModal('signupModal');
+        openModal('loginModal');
+      });
+
+      // Auth forms
+      document.getElementById('loginForm').addEventListener('submit', handleLogin);
+      document.getElementById('signupForm').addEventListener('submit', handleSignup);
+      document.getElementById('captureBtn').addEventListener('click', captureReference);
+
+      // Dashboard controls
+      document.getElementById('logoutBtn').addEventListener('click', handleLogout);
+      document.getElementById('playPauseBtn').addEventListener('click', toggleTimer);
+      document.getElementById('resetBtn').addEventListener('click', resetTimer);
+    }
+
+    // Modal Management
+    function openModal(modalId) {
+      document.getElementById(modalId).classList.remove('hidden');
+    }
+
+    function closeModal(modalId) {
+      document.getElementById(modalId).classList.add('hidden');
+    }
+
+    // Authentication
+    async function handleLogin(e) {
+      e.preventDefault();
+      
+      const email = document.getElementById('loginEmail').value.trim();
+      const password = document.getElementById('loginPassword').value;
+      
+      if (!email || !password) {
+        showToast('Please fill in all fields', 'error');
+        return;
+      }
+
+      const btn = document.getElementById('loginSubmitBtn');
+      btn.disabled = true;
+      btn.innerHTML = '<div class="spinner"></div><span>Signing in...</span>';
+
+      const user = allUsers.find(u => u.email === email);
+      
+      if (!user) {
+        showToast('Account not found', 'error');
+        btn.disabled = false;
+        btn.innerHTML = '<span>Sign In</span>';
+        return;
+      }
+
+      const valid = await verifyPassword(password, user.password_hash);
+      
+      if (!valid) {
+        showToast('Incorrect password', 'error');
+        btn.disabled = false;
+        btn.innerHTML = '<span>Sign In</span>';
+        return;
+      }
+
+      currentUser = user;
+      
+      await window.dataSdk.update({
+        ...user,
+        last_login: new Date().toISOString()
+      });
+
+      btn.disabled = false;
+      btn.innerHTML = '<span>Sign In</span>';
+      
+      closeModal('loginModal');
+      
+      if (!user.reference_image) {
+        openModal('cameraSetupModal');
+        initCameraSetup();
+      } else {
+        showDashboard();
+      }
+    }
+
+    async function handleSignup(e) {
+      e.preventDefault();
+      
+      const name = document.getElementById('signupName').value.trim();
+      const email = document.getElementById('signupEmail').value.trim();
+      const password = document.getElementById('signupPassword').value;
+      
+      if (!name || !email || !password) {
+        showToast('Please fill in all fields', 'error');
+        return;
+      }
+
+      if (password.length < 6) {
+        showToast('Password must be at least 6 characters', 'error');
+        return;
+      }
+
+      if (allUsers.length >= 999) {
+        showToast('Maximum user limit reached', 'error');
+        return;
+      }
+
+      const btn = document.getElementById('signupSubmitBtn');
+      btn.disabled = true;
+      btn.innerHTML = '<div class="spinner"></div><span>Creating account...</span>';
+
+      if (allUsers.find(u => u.email === email)) {
+        showToast('Email already registered', 'error');
+        btn.disabled = false;
+        btn.innerHTML = '<span>Create Account</span>';
+        return;
+      }
+
+      const passwordHash = await hashPassword(password);
+      
+      const result = await window.dataSdk.create({
+        email,
+        password_hash: passwordHash,
+        full_name: name,
+        reference_image: '',
+        created_at: new Date().toISOString(),
+        last_login: new Date().toISOString(),
+        total_study_time: 0,
+        sessions_completed: 0
+      });
+
+      btn.disabled = false;
+      btn.innerHTML = '<span>Create Account</span>';
+
+      if (result.isOk) {
+        showToast('Account created successfully!', 'success');
+        currentUser = allUsers.find(u => u.email === email);
+        closeModal('signupModal');
+        openModal('cameraSetupModal');
+        initCameraSetup();
+      } else {
+        showToast('Failed to create account', 'error');
+      }
+    }
+
+    function handleLogout() {
+      if (timerInterval) clearInterval(timerInterval);
+      if (detectionInterval) clearInterval(detectionInterval);
+      
+      const video = document.getElementById('dashboardVideo');
+      if (video.srcObject) {
+        video.srcObject.getTracks().forEach(track => track.stop());
+      }
+
+      currentUser = null;
+      timerSeconds = 0;
+      isTimerRunning = false;
+      
+      document.getElementById('landingPage').classList.remove('hidden');
+      document.getElementById('dashboardPage').classList.add('hidden');
+      document.getElementById('logoutBtn').classList.add('hidden');
+      
+      showToast('Logged out successfully', 'success');
+    }
+
+    // Camera Setup
+    async function initCameraSetup() {
+      const video = document.getElementById('setupVideo');
+      const overlay = document.getElementById('setupOverlay');
+      const btn = document.getElementById('captureBtn');
+
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' } });
+        video.srcObject = stream;
+        
+        video.onloadedmetadata = () => {
+          overlay.classList.add('hidden');
+          btn.disabled = false;
+        };
+      } catch (error) {
+        overlay.innerHTML = '<span style="font-size: 48px;">❌</span><div>Camera access denied</div>';
+        showToast('Please enable camera permissions', 'error');
+      }
+    }
+
+    async function captureReference() {
+      const video = document.getElementById('setupVideo');
+      const btn = document.getElementById('captureBtn');
+      
+      btn.disabled = true;
+      btn.innerHTML = '<div class="spinner"></div><span>Capturing...</span>';
+
+      const canvas = document.createElement('canvas');
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      canvas.getContext('2d').drawImage(video, 0, 0);
+      
+      const imageData = canvas.toDataURL('image/jpeg', 0.8);
+      
+      const result = await window.dataSdk.update({
+        ...currentUser,
+        reference_image: imageData
+      });
+
+      video.srcObject.getTracks().forEach(track => track.stop());
+
+      if (result.isOk) {
+        closeModal('cameraSetupModal');
+        showToast('Face detection setup complete!', 'success');
+        showDashboard();
+      } else {
+        showToast('Failed to save reference image', 'error');
+        btn.disabled = false;
+        btn.innerHTML = '<span>Capture Reference Image</span>';
+      }
+    }
+
+    // Dashboard
+    function showDashboard() {
+      document.getElementById('landingPage').classList.add('hidden');
+      document.getElementById('dashboardPage').classList.remove('hidden');
+      document.getElementById('logoutBtn').classList.remove('hidden');
+      document.getElementById('userName').textContent = currentUser.full_name;
+      
+      updateDashboardStats();
+      initDashboardCamera();
+    }
+
+    function updateDashboardStats() {
+      const hours = Math.floor(currentUser.total_study_time / 3600);
+      const minutes = Math.floor((currentUser.total_study_time % 3600) / 60);
+      document.getElementById('totalTime').textContent = `${hours}h ${minutes}m`;
+      document.getElementById('sessionsCount').textContent = currentUser.sessions_completed;
+    }
+
+    async function initDashboardCamera() {
+      const video = document.getElementById('dashboardVideo');
+      const canvas = document.getElementById('detectionCanvas');
+      const overlay = document.getElementById('cameraOverlay');
+      const ctx = canvas.getContext('2d');
+
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' } });
+        video.srcObject = stream;
+        
+        video.onloadedmetadata = () => {
+          canvas.width = video.videoWidth;
+          canvas.height = video.videoHeight;
+          overlay.classList.add('hidden');
+          startFaceDetection();
+        };
+      } catch (error) {
+        overlay.innerHTML = '<span style="font-size: 48px;">❌</span><div>Camera unavailable</div>';
+      }
+    }
+
+    async function startFaceDetection() {
+      const video = document.getElementById('dashboardVideo');
+      const canvas = document.getElementById('detectionCanvas');
+      const ctx = canvas.getContext('2d');
+
+      detectionInterval = setInterval(async () => {
+        if (!faceModel || video.readyState !== 4) return;
+
+        const predictions = await faceModel.estimateFaces(video, false);
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        if (predictions.length > 0) {
+          lastFaceDetected = Date.now();
+          warningShown = false;
+
+          predictions.forEach(pred => {
+            const start = pred.topLeft;
+            const end = pred.bottomRight;
+            const width = end[0] - start[0];
+            const height = end[1] - start[1];
+
+            ctx.strokeStyle = config.success_color;
+            ctx.lineWidth = 3;
+            ctx.strokeRect(start[0], start[1], width, height);
+          });
+
+          document.getElementById('detectionStatus').innerHTML = '<span class="pulse-dot"></span><span>Face Detected</span>';
+          document.getElementById('detectionStatus').className = 'status-badge status-active';
+          document.getElementById('quickStatus').innerHTML = '<span class="pulse-dot"></span><span>Active</span>';
+          document.getElementById('quickStatus').className = 'status-badge status-active';
+          document.getElementById('lastSeenText').textContent = 'Active now';
+        } else {
+          const elapsed = Date.now() - lastFaceDetected;
+          
+          if (elapsed > 60000 && !warningShown) {
+            showToast('⚠️ You\'ve been away for 1 minute. Timer paused.', 'warning');
+            warningShown = true;
+            if (isTimerRunning) {
+              pauseTimer();
+            }
+          }
+
+          if (elapsed > 10000) {
+            document.getElementById('detectionStatus').innerHTML = '<span>No Face Detected</span>';
+            document.getElementById('detectionStatus').className = 'status-badge status-warning';
+            document.getElementById('quickStatus').innerHTML = '<span>Away</span>';
+            document.getElementById('quickStatus').className = 'status-badge status-warning';
+            document.getElementById('lastSeenText').textContent = `${Math.floor(elapsed / 1000)}s ago`;
+          }
+        }
+      }, 1000);
+    }
+
+    // Timer Functions
+    function toggleTimer() {
+      if (isTimerRunning) {
+        pauseTimer();
+      } else {
+        startTimer();
+      }
+    }
+
+    function startTimer() {
+      isTimerRunning = true;
+      document.getElementById('playPauseBtn').innerHTML = '⏸';
+      document.getElementById('playPauseBtn').title = 'Pause';
+
+      timerInterval = setInterval(() => {
+        timerSeconds++;
+        updateTimerDisplay();
+      }, 1000);
+    }
+
+    function pauseTimer() {
+      isTimerRunning = false;
+      clearInterval(timerInterval);
+      document.getElementById('playPauseBtn').innerHTML = '▶';
+      document.getElementById('playPauseBtn').title = 'Start';
+    }
+
+    async function resetTimer() {
+      if (timerSeconds > 0 && currentUser) {
+        const result = await window.dataSdk.update({
+          ...currentUser,
+          total_study_time: currentUser.total_study_time + timerSeconds,
+          sessions_completed: currentUser.sessions_completed + 1
+        });
+
+        if (result.isOk) {
+          showToast(`Session saved: ${formatTime(timerSeconds)}`, 'success');
+        }
+      }
+
+      pauseTimer();
+      timerSeconds = 0;
+      updateTimerDisplay();
+    }
+
+    function updateTimerDisplay() {
+      document.getElementById('timerDisplay').textContent = formatTime(timerSeconds);
+    }
+
+    function formatTime(seconds) {
+      const h = Math.floor(seconds / 3600);
+      const m = Math.floor((seconds % 3600) / 60);
+      const s = seconds % 60;
+      return `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+    }
+
+    // Initialize
+    initApp();
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9bdf7516d39d8b0b',t:'MTc2ODQxODA4NC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
